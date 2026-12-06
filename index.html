@@ -1,54 +1,145 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simple AR</title>
-    <!-- Official Google CDN for model-viewer -->
-    <script type="module" src="https://googleapis.com"></script>
-    <style>
-        body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background-color: #000;
-        }
-        model-viewer {
-            width: 100vw;
-            height: 100vh;
-            display: block;
-        }
-        #ar-button {
-            position: absolute;
-            top: 24px;
-            left: 50%;
-            transform: translateX(-50%);
-            padding: 14px 28px;
-            font-size: 16px;
-            background: #4285f4;
-            color: white;
-            border: none;
-            border-radius: 24px;
-            z-index: 10;
-            cursor: pointer;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Burger WebAR</title>
+  <script type="module" src="https://googleapis.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #111;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #camera-feed {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      z-index: 1;
+      display: none;
+    }
+    model-viewer {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      z-index: 2;
+      background-color: transparent;
+      --poster-color: transparent;
+    }
+    .controls {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      gap: 10px;
+      width: max-content;
+    }
+    .btn {
+      padding: 12px 22px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      background: #4285f4;
+      border: none;
+      border-radius: 24px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .btn.secondary {
+      background: #222;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+  </style>
 </head>
 <body>
-    <model-viewer id="viewer"
-        src="./Advance-burger.glb"
-        ios-src="./3DModel.usdz"
-        alt="3D model of a burger"
-        ar
-        ar-modes="webxr scene-viewer quick-look"
-        ar-placement="floor"
-        camera-controls
-        shadow-intensity="1"
-        environment-image="neutral">
-        
-        <button slot="ar-button" id="ar-button">View in AR</button>
-    </model-viewer>
+
+  <!-- Live Camera Background (Used if Native AR is unsupported or kicks back) -->
+  <video id="camera-feed" autoplay playsinline muted></video>
+
+  <!-- 3D Model Viewer -->
+  <model-viewer
+    id="viewer"
+    src="./Advance-burger.glb"
+    ios-src="./3DModel.usdz"
+    alt="A 3D model of a burger"
+    ar
+    ar-modes="webxr scene-viewer quick-look"
+    ar-placement="floor"
+    camera-controls
+    touch-action="pan-y"
+    shadow-intensity="1"
+    environment-image="neutral">
+
+    <!-- Hide default AR button so we control both Native AR and Camera Fallback cleanly -->
+    <button slot="ar-button" style="display: none;"></button>
+  </model-viewer>
+
+  <!-- Top Controls -->
+  <div class="controls">
+    <button id="native-ar-btn" class="btn">View in AR</button>
+    <button id="cam-ar-btn" class="btn secondary">Camera AR</button>
+  </div>
+
+  <script>
+    const viewer = document.getElementById('viewer');
+    const video = document.getElementById('camera-feed');
+    const nativeArBtn = document.getElementById('native-ar-btn');
+    const camArBtn = document.getElementById('cam-ar-btn');
+    let cameraStream = null;
+
+    // 1. Trigger Native AR (WebXR / Scene Viewer / Quick Look)
+    nativeArBtn.addEventListener('click', () => {
+      if (viewer.canActivateAR) {
+        viewer.activateAR();
+      } else {
+        startCameraOverlay();
+      }
+    });
+
+    // 2. Toggle Live Camera Background Mode (Works on ALL phones without ARCore)
+    async function startCameraOverlay() {
+      if (cameraStream) {
+        stopCameraOverlay();
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        video.srcObject = cameraStream;
+        video.style.display = 'block';
+        document.body.style.backgroundColor = 'transparent';
+        camArBtn.textContent = 'Close Camera';
+      } catch (err) {
+        alert('Camera permission denied or unavailable. Make sure the site uses HTTPS.');
+      }
+    }
+
+    function stopCameraOverlay() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+      video.srcObject = null;
+      video.style.display = 'none';
+      document.body.style.backgroundColor = '#111';
+      camArBtn.textContent = 'Camera AR';
+    }
+
+    camArBtn.addEventListener('click', startCameraOverlay);
+  </script>
+
 </body>
 </html>
