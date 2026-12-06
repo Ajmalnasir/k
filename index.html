@@ -25,12 +25,16 @@
     </style>
 </head>
 <body>
-    <model-viewer ar
-              ar-modes="scene-viewer webxr quick-look"
-              alt="A 3D model of an astronaut."
-              src="Advance-burger.glb"
-              camera-controls>
-              <button slot="ar-button" id="ar-button">View in AR</button>
+    <model-viewer id="viewer"
+        src="Advance burger.glb"
+        alt="3D model"
+        ar
+        ar-modes="webxr scene-viewer quick-look"
+        ar-placement="floor"
+        camera-controls
+        environment-image="neutral">
+        
+        <button slot="ar-button" id="ar-button">View in AR</button>
     </model-viewer>
 </body>
 </html>
